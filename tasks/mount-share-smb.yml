@@ -1,0 +1,49 @@
+---
+# Variable-driven SMB mount management tasks
+
+- name: Check if SMB server is reachable
+  ansible.builtin.wait_for:
+    host: "{{ smb_server_host }}"
+    port: "{{ smb_server_port | default('445') }}"
+    timeout: "{{ smb_server_timeout | default('3') }}"
+    state: started
+  register: smb_server_reachable
+  failed_when: false
+
+- name: Ensure mountpoint exists when SMB server is reachable
+  ansible.builtin.file:
+    path: "{{ mount_point }}"
+    state: directory
+    mode: "{{ mount_dir_mode | default('0755') }}"
+  when: smb_server_reachable.state is defined and smb_server_reachable.state == 'started'
+  failed_when: false
+
+- name: Add SMB mount to fstab when SMB server is reachable
+  ansible.builtin.lineinfile:
+    path: /etc/fstab
+    line: "{{ fstab_line }}"
+    state: present
+    regexp: "{{ fstab_regexp }}"
+  when: 
+    - smb_server_reachable.state is defined and smb_server_reachable.state == 'started'
+    - manage_fstab | default(true)
+  vars:
+    fstab_line: "{{ smb_share }} {{ mount_point }} cifs username={{ smb_username }},password={{ smb_password }},vers={{ smb_version | default('3.1.1') }},uid={{ mount_uid }},gid={{ mount_gid }},file_mode={{ file_mode | default('0755') }},dir_mode={{ dir_mode | default('0755') }} {{ fstab_options | default('') }} 0 0"
+    fstab_regexp: "^{{ smb_share | regex_escape }} {{ mount_point }} cifs"
+
+- name: Unmount directory (if mounted) when SMB server is reachable
+  ansible.builtin.mount:
+    path: "{{ mount_point }}"
+    state: unmounted
+  when: smb_server_reachable.state is defined and smb_server_reachable.state == 'started'
+  failed_when: false
+
+- name: Mount directory via SMB when SMB server is reachable
+  ansible.builtin.mount:
+    path: "{{ mount_point }}"
+    src: "{{ smb_share }}"
+    fstype: cifs
+    opts: "username={{ smb_username }},password={{ smb_password }},vers={{ smb_version | default('3.1.1') }},uid={{ mount_uid }},gid={{ mount_gid }},file_mode={{ file_mode | default('0755') }},dir_mode={{ dir_mode | default('0755') }}"
+    state: mounted
+  when: smb_server_reachable.state is defined and smb_server_reachable.state == 'started'
+  failed_when: false

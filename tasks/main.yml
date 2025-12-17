@@ -1,8 +1,37 @@
 ---
-# tasks file for wit.
+# tasks file for wit.mount
 
 - name: Import DNS hostip check from wit.dnstools
   ansible.builtin.include_role:
     name: wit.dnstools
     tasks_from: checkhostip
   when: not (common_skip_dns_check | default(false) | bool)
+
+- name: Ensure cifs-utils is installed
+  ansible.builtin.apt:
+    name: cifs-utils
+    state: present
+    update_cache: yes
+
+# Variable-driven SMB mounts
+- name: Mount SMB shares defined in variables
+  ansible.builtin.include_tasks: mount-share-smb.yml
+  loop: "{{ smb_shares | default([]) }}"
+  loop_control:
+    loop_var: smb_share_config
+  vars:
+    smb_server_host: "{{ smb_share_config.server_host }}"
+    smb_server_port: "{{ smb_share_config.server_port | default('445') }}"
+    smb_server_timeout: "{{ smb_share_config.server_timeout | default('3') }}"
+    smb_share: "{{ smb_share_config.share_path }}"
+    mount_point: "{{ smb_share_config.mount_point }}"
+    smb_username: "{{ smb_share_config.username }}"
+    smb_password: "{{ smb_share_config.password | default(vault_jellyfin_cifs_password) }}"
+    smb_version: "{{ smb_share_config.smb_version | default('3.1.1') }}"
+    mount_uid: "{{ smb_share_config.uid }}"
+    mount_gid: "{{ smb_share_config.gid }}"
+    file_mode: "{{ smb_share_config.file_mode | default('0755') }}"
+    dir_mode: "{{ smb_share_config.dir_mode | default('0755') }}"
+    fstab_options: "{{ smb_share_config.fstab_options | default('') }}"
+    manage_fstab: "{{ smb_share_config.manage_fstab | default(true) }}"
+    mount_dir_mode: "{{ smb_share_config.mount_dir_mode | default('0755') }}"
