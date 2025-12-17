@@ -6,6 +6,18 @@
     hostname: converge_test_host
     ansible_managed: "Managed by Ansible — edits may be overwritten"
     wit_devmode: false # set for debugging, not required in tests
+    smb_shares:
+      - server_host: "127.0.0.1"
+        share_path: "//127.0.0.1/wit_mount_share"
+        mount_point: "/mnt/wit-mount-test"
+        username: "root"
+        password: ""
+        uid: "0"
+        gid: "0"
+        file_mode: "0777"
+        dir_mode: "0777"
+        mount_dir_mode: "0777"
+        manage_fstab: false
   tasks:
     - name: "Include role under test"
       include_role:

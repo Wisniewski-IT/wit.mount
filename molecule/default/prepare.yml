@@ -3,6 +3,50 @@
   hosts: all
   vars:
   tasks:
-    - name: No-op prepare
-      debug:
-        msg: "Prepare step"
+    - name: Ensure samba server is available for testing
+      ansible.builtin.apt:
+        name:
+          - samba
+          - cifs-utils
+        state: present
+        update_cache: yes
+
+    - name: Create temporary share directory
+      ansible.builtin.file:
+        path: /tmp/wit_mount_share
+        state: directory
+        mode: "0777"
+
+    - name: Configure Samba share
+      ansible.builtin.copy:
+        dest: /etc/samba/smb.conf
+        content: |
+          [global]
+            workgroup = WORKGROUP
+            security = user
+            map to guest = Bad User
+            guest account = root
+            log file = /var/log/samba/log.%m
+            max log size = 50
+
+          [wit_mount_share]
+            path = /tmp/wit_mount_share
+            browsable = yes
+            guest ok = yes
+            read only = no
+            force user = root
+            force group = root
+            create mask = 0777
+            directory mask = 0777
+
+    - name: Ensure Samba daemon is running
+      ansible.builtin.command: smbd -D
+      args:
+        creates: /var/run/smbd.pid
+
+    - name: Ensure Ansible remote tmp dir exists
+      ansible.builtin.file:
+        path: /tmp/.ansible/tmp
+        state: directory
+        mode: "1777"
+      become: true
