@@ -10,12 +10,20 @@
   register: smb_server_reachable
   failed_when: false
 
+- name: Check if mountpoint exists
+  ansible.builtin.stat:
+    path: "{{ mount_point }}"
+  register: mount_point_stat
+  failed_when: false
+
 - name: Ensure mountpoint exists when SMB server is reachable
   ansible.builtin.file:
     path: "{{ mount_point }}"
     state: directory
     mode: "{{ mount_dir_mode | default('0755') }}"
-  when: smb_server_reachable.state is defined and smb_server_reachable.state == 'started'
+  when:
+    - smb_server_reachable.state is defined and smb_server_reachable.state == 'started'
+    - not (mount_point_stat.stat.exists | default(false))
   failed_when: false
 
 - name: Add SMB mount to fstab when SMB server is reachable
