@@ -9,12 +9,16 @@
     state: started
   register: smb_server_reachable
   failed_when: false
+  tags:
+    - always
 
 - name: Check if mountpoint exists
   ansible.builtin.stat:
     path: "{{ mount_point }}"
   register: mount_point_stat
   failed_when: false
+  tags:
+    - always
 
 - name: Ensure mountpoint exists when SMB server is reachable
   ansible.builtin.file:
@@ -25,6 +29,8 @@
     - smb_server_reachable.state is defined and smb_server_reachable.state == 'started'
     - not (mount_point_stat.stat.exists | default(false))
   failed_when: false
+  tags:
+    - always
 
 - name: Add SMB mount to fstab when SMB server is reachable
   ansible.builtin.lineinfile:
@@ -38,6 +44,8 @@
   vars:
     fstab_line: "{{ smb_share }} {{ mount_point }} cifs username={{ smb_username }},password={{ smb_password }},vers={{ smb_version | default('3.1.1') }},uid={{ mount_uid }},gid={{ mount_gid }},file_mode={{ file_mode | default('0755') }},dir_mode={{ dir_mode | default('0755') }} {{ fstab_options | default('') }} 0 0"
     fstab_regexp: "^{{ smb_share | regex_escape }} {{ mount_point }} cifs"
+  tags:
+    - always
 
 - name: Unmount directory (if mounted) when SMB server is reachable
   ansible.builtin.mount:
@@ -45,6 +53,8 @@
     state: unmounted
   when: smb_server_reachable.state is defined and smb_server_reachable.state == 'started'
   failed_when: false
+  tags:
+    - always
 
 - name: Mount directory via SMB when SMB server is reachable
   ansible.builtin.mount:
@@ -55,3 +65,5 @@
     state: mounted
   when: smb_server_reachable.state is defined and smb_server_reachable.state == 'started'
   failed_when: false
+  tags:
+    - always

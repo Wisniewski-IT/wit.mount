@@ -6,12 +6,16 @@
     name: wit.dnstools
     tasks_from: checkhostip
   when: not (common_skip_dns_check | default(false) | bool)
+  tags:
+    - always
 
 - name: Ensure cifs-utils is installed
   ansible.builtin.apt:
     name: cifs-utils
     state: present
     update_cache: yes
+  tags:
+    - mount
 
 # Variable-driven SMB mounts
 - name: Mount SMB shares defined in variables
@@ -35,3 +39,5 @@
     fstab_options: "{{ smb_share_config.fstab_options | default('') }}"
     manage_fstab: "{{ smb_share_config.manage_fstab | default(true) }}"
     mount_dir_mode: "{{ smb_share_config.mount_dir_mode | default('0755') }}"
+  tags:
+    - mount

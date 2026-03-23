@@ -45,3 +45,4 @@
         command: mkdir -p /tmp/.ansible/tmp
         user: root
       loop: "{{ server.results }}"
+      
